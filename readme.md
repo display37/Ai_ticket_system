@@ -1,78 +1,61 @@
-# AI-Ticket-Assistant - ChaiCode
-
-Welcome to the AI-Powered Ticket Management System!
-This course is a part of Chaicode youtube video series. This project is a web application that uses AI to automatically categorize, prioritize, and assign support tickets to the most appropriate moderators.
-
 # AI-Powered Ticket Management System
 
-A smart ticket management system that uses AI to automatically categorize, prioritize, and assign support tickets to the most appropriate moderators.
+An AI-assisted support ticketing system that categorizes, prioritizes, and assigns tickets to the right moderators. This repo is a monorepo with a Node/Express backend and a React (Vite + Tailwind) frontend.
 
 ## 🚀 Features
 
-- **AI-Powered Ticket Processing**
+- **AI triage**: categorization, priority, related skills, and helpful notes via Gemini
+- **Smart assignment**: matches moderators by skills; admin fallback
+- **Roles & auth**: User, Moderator, Admin with JWT auth
+- **Background jobs**: Inngest-powered asynchronous ticket processing
+- **Email notifications**: Mailtrap (via Nodemailer)
 
-  - Automatic ticket categorization
-  - Smart priority assignment
-  - Skill-based moderator matching
-  - AI-generated helpful notes for moderators
+## 🗂️ Monorepo Structure
 
-- **Smart Moderator Assignment**
-
-  - Automatic matching of tickets to moderators based on skills
-  - Fallback to admin assignment if no matching moderator found
-  - Skill-based routing system
-
-- **User Management**
-
-  - Role-based access control (User, Moderator, Admin)
-  - Skill management for moderators
-  - User authentication with JWT
-
-- **Background Processing**
-  - Event-driven architecture using Inngest
-  - Automated email notifications
-  - Asynchronous ticket processing
+```
+ai-ticket-assistant/   # Backend (Express, MongoDB, Inngest, Gemini)
+ai-ticket-frontend/    # Frontend (React, Vite, Tailwind, React Router)
+```
 
 ## 🛠️ Tech Stack
 
-- **Backend**: Node.js with Express
-- **Database**: MongoDB
-- **Authentication**: JWT
-- **Background Jobs**: Inngest
-- **AI Integration**: Google Gemini API
-- **Email**: Nodemailer with Mailtrap
-- **Development**: Nodemon for hot reloading
+- **Backend**: Node.js (Express), MongoDB, JWT, Inngest, Nodemailer
+- **AI**: Google Gemini via `@inngest/agent-kit`
+- **Frontend**: React 19, Vite 6, Tailwind CSS 4, React Router 7
 
 ## 📋 Prerequisites
 
-- Node.js (v14 or higher)
-- MongoDB
+- Node.js 18+
+- MongoDB connection string
 - Google Gemini API key
-- Mailtrap account (for email testing)
+- Mailtrap SMTP credentials
 
-## ⚙️ Installation
+## ⚙️ Setup
 
-1. **Clone the repository**
+1) Clone and install
 
    ```bash
    git clone <repository-url>
-   cd ai-ticket-assistant
+cd AI-ticket-system
+
+# Backend
+cd ai-ticket-assistant && npm install
+
+# Frontend
+cd ../ai-ticket-frontend && npm install
    ```
 
-2. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-3. **Environment Setup**
-   Create a `.env` file in the root directory with the following variables:
+2) Backend environment (.env in `ai-ticket-assistant/`)
 
    ```env
-   # MongoDB
+# Server
+PORT=3000
+APP_URL=http://localhost:3000
+
+# Database
    MONGO_URI=your_mongodb_uri
 
-   # JWT
+# Auth
    JWT_SECRET=your_jwt_secret
 
    # Email (Mailtrap)
@@ -83,81 +66,67 @@ A smart ticket management system that uses AI to automatically categorize, prior
 
    # AI (Gemini)
    GEMINI_API_KEY=your_gemini_api_key
+```
 
-   # Application
-   APP_URL=http://localhost:3000
-   ```
+Frontend does not require env for local development by default.
 
-## 🚀 Running the Application
+## ▶️ Run Locally
 
-1. **Start the main server**
+In two terminals:
+
+1) Backend (Express + MongoDB)
 
    ```bash
+cd ai-ticket-assistant
    npm run dev
+# Server: http://localhost:3000
    ```
 
-2. **Start the Inngest dev server**
-   ```bash
-   npm run inngest-dev
-   ```
-
-## 📝 API Endpoints
-
-### Authentication
-
-- `POST /api/auth/signup` - Register a new user
-- `POST /api/auth/login` - Login and get JWT token
-
-### Tickets
-
-- `POST /api/tickets` - Create a new ticket
-- `GET /api/tickets` - Get all tickets for logged-in user
-- `GET /api/tickets/:id` - Get ticket details
-
-### Admin
-
-- `GET /api/auth/users` - Get all users (Admin only)
-- `POST /api/auth/update-user` - Update user role & skills (Admin only)
-
-## 🔄 Ticket Processing Flow
-
-1. **Ticket Creation**
-
-   - User submits a ticket with title and description
-   - System creates initial ticket record
-
-2. **AI Processing**
-
-   - Inngest triggers `on-ticket-created` event
-   - AI analyzes ticket content
-   - Generates:
-     - Required skills
-     - Priority level
-     - Helpful notes
-     - Ticket type
-
-3. **Moderator Assignment**
-
-   - System searches for moderators with matching skills
-   - Uses regex-based skill matching
-   - Falls back to admin if no match found
-   - Updates ticket with assignment
-
-4. **Notification**
-   - Sends email to assigned moderator
-   - Includes ticket details and AI-generated notes
-
-## 🧪 Testing
-
-1. **Start the Inngest dev server**
+Optional: start Inngest local dev UI (recommended during development)
 
    ```bash
+cd ai-ticket-assistant
    npm run inngest-dev
-   ```
+# Inngest UI: http://localhost:8288
+```
 
-   This will start the Inngest development server at http://localhost:8288
+2) Frontend (Vite)
 
-2. **Test Ticket Creation**
+```bash
+cd ai-ticket-frontend
+npm run dev
+# App: http://localhost:5173
+```
+
+## 📝 API Endpoints (backend)
+
+Base URL: `http://localhost:3000`
+
+- **Auth** (`/api/auth`)
+  - `POST /signup` – register
+  - `POST /login` – login (returns JWT)
+  - `POST /logout` – logout
+  - `GET /users` – list users (Admin only)
+  - `POST /update-user` – update role & skills (Admin only)
+
+- **Tickets** (`/api/tickets`)
+  - `POST /` – create ticket (auth required)
+  - `GET /` – list current user's tickets (auth required)
+  - `GET /:id` – ticket details (auth required)
+
+- **Inngest** (`/api/inngest`) – Inngest dev middleware endpoint
+
+Include header `Authorization: Bearer <JWT>` for protected routes.
+
+## 🔄 Ticket Flow
+
+1. User creates a ticket → saved in DB
+2. `on-ticket-create` Inngest function analyzes with Gemini → summary, priority, helpful notes, related skills
+3. System assigns moderator by skill match; falls back to admin if none
+4. Notification email sent to the assigned moderator
+
+## 🧪 Quick Test (cURL)
+
    ```bash
    curl -X POST http://localhost:3000/api/tickets \
    -H "Content-Type: application/json" \
@@ -168,50 +137,32 @@ A smart ticket management system that uses AI to automatically categorize, prior
    }'
    ```
 
-## 🔍 Troubleshooting
+## 🔍 Troubleshooting (Windows-friendly)
 
-### Common Issues
+- **Ports in use**: free a port
+  - PowerShell (list): `Get-Process -Id (Get-NetTCPConnection -LocalPort 3000).OwningProcess`
+  - Kill: `Stop-Process -Id <PID> -Force`
+- **Gemini errors**: verify `GEMINI_API_KEY`, quota, and request JSON shape
+- **Email issues**: verify Mailtrap host/port/user/pass and that port matches `secure: false`
 
-1. **Port Conflicts**
-   If you see "address already in use" error:
+## 📦 Key Dependencies (pinned by package.json)
 
-   ```bash
-   # Find process using port 8288
-   lsof -i :8288
-   # Kill the process
-   kill -9 <PID>
-   ```
+- Backend
+  - `@inngest/agent-kit` ^0.8.0, `inngest` ^3.38.0
+  - `express` ^5.1.0, `mongoose` ^8.15.1, `jsonwebtoken` ^9.0.2
+  - `bcrypt` ^6.0.0, `dotenv` ^16.5.0, `cors` ^2.8.5, `nodemailer` ^7.0.3
 
-2. **AI Processing Errors**
-
-   - Verify GEMINI_API_KEY in .env
-   - Check API quota and limits
-   - Validate request format
-
-3. **Email Issues**
-   - Verify Mailtrap credentials
-   - Check SMTP settings
-   - Monitor email delivery logs
-
-## 📚 Dependencies
-
-- `@inngest/agent-kit`: ^0.7.3
-- `bcrypt`: ^5.1.1
-- `cors`: ^2.8.5
-- `dotenv`: ^16.5.0
-- `express`: ^5.1.0
-- `inngest`: ^3.35.0
-- `jsonwebtoken`: ^9.0.2
-- `mongoose`: ^8.13.2
-- `nodemailer`: ^6.10.1
+- Frontend
+  - `react` ^19.1.0, `react-router-dom` ^7.6.1
+  - `vite` ^6.3.5, `tailwindcss` ^4.1.8, `@tailwindcss/vite` ^4.1.8
 
 ## 🤝 Contributing
 
-we don't accept contributions for this project, as this is a part of a video and code files needs to given as it is.
+This code accompanies a tutorial/video series; external contributions are not accepted.
 
 ## 🙏 Acknowledgments
 
 - Inngest for background job processing
 - Google Gemini for AI capabilities
 - Mailtrap for email testing
-- MongoDB for database
+- MongoDB for the database
